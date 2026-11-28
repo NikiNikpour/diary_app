@@ -170,6 +170,10 @@ void main() {
     await tester.tap(start);
     await settle(tester);
     expect(prefs.onboarded, isTrue);
+    expect(coverImage('assets/images/welcome_background.png'), findsNothing);
+    final navigation = find.byType(NavigationBar);
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
+    expect(Directionality.of(tester.element(navigation)), TextDirection.rtl);
     expect(find.text('هنوز خاطره‌ای ثبت نکرده‌اید.'), findsOneWidget);
     expectSharedBackground(tester);
     final context = tester.element(find.text(diaryTitle));
@@ -199,6 +203,34 @@ void main() {
       await tester.pageBack();
       await settle(tester);
     }
+  });
+
+  diaryWidgetTest('retained tabs can push and pop a root page without Hero conflicts', (tester) async {
+    await launch(tester);
+    final navigation = find.byType(NavigationBar);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'دسته‌بندی‌ها'));
+    await settle(tester);
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 1);
+    expect(find.byTooltip('افزودن دسته‌بندی'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'تنظیمات'));
+    await settle(tester);
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 2);
+    // Both previous branches stay mounted while Settings opens a root route.
+    expect(find.byType(FloatingActionButton, skipOffstage: false), findsNWidgets(2));
+    await tester.tap(find.text('ایجاد نسخه پشتیبان'));
+    await settle(tester);
+    expect(navigation, findsNothing);
+    expectSharedBackground(tester);
+    await tester.pageBack();
+    await settle(tester);
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 2);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'خاطره‌ها'));
+    await settle(tester);
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
+    expect(find.byTooltip('افزودن خاطره'), findsOneWidget);
   });
 
   diaryWidgetTest('validates the create form, opens details and edit, and confirms deletion', (tester) async {

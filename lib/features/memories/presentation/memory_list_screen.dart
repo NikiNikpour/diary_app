@@ -81,6 +81,8 @@ class _MemoryListState extends ConsumerState<MemoryListScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        // This screen is used both in the tab shell and on category routes.
+        heroTag: null,
         tooltip: 'افزودن خاطره',
         onPressed: () => context.push('/new${widget.category == null ? '' : '?category=${widget.category}'}'),
         child: const Icon(Icons.add),

@@ -38,6 +38,7 @@ class CategoriesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('دسته‌بندی‌ها')),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         tooltip: 'افزودن دسته‌بندی',
         onPressed: () => _edit(context, ref.read(categoryRepository)),
         child: const Icon(Icons.add),
