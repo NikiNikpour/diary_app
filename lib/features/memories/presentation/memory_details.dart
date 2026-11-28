@@ -103,7 +103,7 @@ class _MemoryContent extends ConsumerWidget {
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 4, children: [
           Chip(avatar: const Icon(Icons.event_outlined), label: Text(jalaliDate(item.date))),
-          if (category != null) Chip(label: Text(category!)),
+          Chip(label: Text(category ?? 'بدون دسته‌بندی')),
         ]),
         if (item.description.isNotEmpty) ...[
           const SizedBox(height: gap),
@@ -161,7 +161,16 @@ class _PhotoPages extends StatefulWidget {
 }
 
 class _PhotoPagesState extends State<_PhotoPages> {
-  late final _pages = PageController(initialPage: widget.index.clamp(0, widget.photos.length - 1).toInt());
+  late int _current = widget.index.clamp(0, widget.photos.length - 1).toInt();
+  late final _pages = PageController(initialPage: _current);
+
+  void _go(int index) {
+    _pages.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   void dispose() {
@@ -170,12 +179,45 @@ class _PhotoPagesState extends State<_PhotoPages> {
   }
 
   @override
-  Widget build(BuildContext context) => PageView.builder(
-    controller: _pages,
-    itemCount: widget.photos.length,
-    itemBuilder: (_, index) => InteractiveViewer(
-      minScale: 1, maxScale: 4,
-      child: Center(child: widget.photo(widget.photos[index])),
-    ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: PageView.builder(
+          controller: _pages,
+          itemCount: widget.photos.length,
+          onPageChanged: (index) => setState(() => _current = index),
+          itemBuilder: (_, index) => InteractiveViewer(
+            minScale: 1,
+            maxScale: 4,
+            child: Center(child: widget.photo(widget.photos[index])),
+          ),
+        ),
+      ),
+      if (widget.photos.length > 1)
+        SafeArea(
+          top: false,
+          child: ColoredBox(
+            color: surface,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'تصویر قبلی',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: _current > 0 ? () => _go(_current - 1) : null,
+                ),
+                Text('${digits(_current + 1)} از ${digits(widget.photos.length)}'),
+                IconButton(
+                  tooltip: 'تصویر بعدی',
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: _current < widget.photos.length - 1
+                      ? () => _go(_current + 1)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
   );
 }

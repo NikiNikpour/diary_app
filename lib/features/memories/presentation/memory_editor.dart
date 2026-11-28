@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 
 import '../../../app/theme/diary_theme.dart';
 import '../../../core/providers/diary_providers.dart';
+import '../../../core/services/photo_selection.dart';
 import '../../../core/storage/photo_store.dart';
 import '../../../core/utils/persian.dart';
 import '../../../shared/widgets/diary_widgets.dart';
@@ -82,41 +82,32 @@ class _MemoryFormState extends ConsumerState<_MemoryForm> {
   });
 
   Future<void> _recover() async {
-    await _stageSelection(() async {
-      final response = await ref.read(pickerProvider).retrieveLostData();
-      if (response.exception != null) throw response.exception!;
-      return response.files ?? [];
-    });
+    await _stageSelection(ref.read(photoSelection).recover);
   }
 
   Future<void> _pick() async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showModalBottomSheet<PhotoSource>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('انتخاب از گالری'),
-            onTap: () => Navigator.pop(context, ImageSource.gallery)),
+            onTap: () => Navigator.pop(context, PhotoSource.gallery)),
           ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('گرفتن عکس'),
-            onTap: () => Navigator.pop(context, ImageSource.camera)),
+            onTap: () => Navigator.pop(context, PhotoSource.camera)),
         ]),
       ),
     );
     if (!mounted || source == null) return;
-    await _stageSelection(() async {
-      final picker = ref.read(pickerProvider);
-      if (source == ImageSource.gallery) return picker.pickMultiImage();
-      final photo = await picker.pickImage(source: source);
-      return [if (photo != null) photo];
-    });
+    await _stageSelection(() => ref.read(photoSelection).select(source));
   }
 
-  Future<void> _stageSelection(Future<List<XFile>> Function() choose) async {
+  Future<void> _stageSelection(Future<List<File>> Function() choose) async {
     if (_picking || _saving) return;
     setState(() => _picking = true);
     final added = <String>[];
     try {
       for (final photo in await choose()) {
-        added.add(await _store.stage(File(photo.path)));
+        added.add(await _store.stage(photo));
       }
       if (!mounted) {
         for (final name in added) {

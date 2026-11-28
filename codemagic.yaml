@@ -1,0 +1,29 @@
+workflows:
+  diary-android-debug:
+    name: Diary Android debug
+    max_build_duration: 45
+    environment:
+      flutter: 3.32.8
+      java: 17
+    scripts:
+      - name: Validate configuration and bootstrap Android
+        script: |
+          set -euo pipefail
+          bash tool/android-bootstrap.sh
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Generate Drift code
+        script: dart run build_runner build --delete-conflicting-outputs
+      - name: Format and check source
+        script: |
+          set -euo pipefail
+          dart format lib test
+          dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        script: flutter analyze
+      - name: Test
+        script: flutter test
+      - name: Build debug APK
+        script: flutter build apk --debug
+    artifacts:
+      - build/app/outputs/flutter-apk/app-debug.apk
