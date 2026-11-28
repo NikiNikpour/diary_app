@@ -39,7 +39,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             colors: [surface, background, Color(0xFFD8B9EB)],
           ),
         )),
-        Image.asset('assets/images/welcome_background.png', fit: BoxFit.cover,
+        Image.asset(welcomeBackground, fit: BoxFit.cover, excludeFromSemantics: true,
           errorBuilder: (_, __, ___) => const SizedBox.shrink()),
         SafeArea(
           child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
@@ -54,7 +54,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     const SizedBox(height: gap),
                     Text(diaryTitle, textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        color: darkPurple, fontWeight: FontWeight.bold,
+                        color: darkPurple,
                       )),
                     const SizedBox(height: 8),
                     const Text('جایی برای ثبت لحظه‌های ارزشمند زندگی...', textAlign: TextAlign.center),

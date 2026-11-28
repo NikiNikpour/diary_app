@@ -208,7 +208,10 @@ class _MemoryFormState extends ConsumerState<_MemoryForm> {
                 OutlinedButton.icon(
                   onPressed: _saving ? null : _pickDate,
                   icon: const Icon(Icons.event_outlined),
-                  label: Text('تاریخ خاطره • ${jalaliDate(_date)}'),
+                  label: Text(
+                    'تاریخ خاطره • ${jalaliDate(_date)}',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(color: purple),
+                  ),
                 ),
                 const SizedBox(height: gap),
                 DropdownButtonFormField<int>(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 const diaryTitle = 'دفتر خاطره‌ها';
+const welcomeBackground = 'assets/images/welcome_background.png';
 const purple = Color(0xFF803DA5);
 const lavender = Color(0xFFA66AC7);
 const darkPurple = Color(0xFF582477);
@@ -23,10 +24,43 @@ ThemeData diaryTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    textTheme: const TextTheme(
+      displayLarge: TextStyle(fontWeight: FontWeight.w700),
+      displayMedium: TextStyle(fontWeight: FontWeight.w700),
+      displaySmall: TextStyle(fontWeight: FontWeight.w700),
+      headlineLarge: TextStyle(fontWeight: FontWeight.w700),
+      headlineMedium: TextStyle(fontWeight: FontWeight.w700),
+      headlineSmall: TextStyle(fontWeight: FontWeight.w700),
+      titleLarge: TextStyle(fontWeight: FontWeight.w700),
+      titleMedium: TextStyle(fontWeight: FontWeight.w600),
+      titleSmall: TextStyle(fontWeight: FontWeight.w500),
+      bodyLarge: TextStyle(fontWeight: FontWeight.w400),
+      bodyMedium: TextStyle(fontWeight: FontWeight.w400),
+      bodySmall: TextStyle(fontWeight: FontWeight.w400),
+      labelLarge: TextStyle(fontWeight: FontWeight.w600),
+      labelMedium: TextStyle(fontWeight: FontWeight.w500),
+      labelSmall: TextStyle(fontWeight: FontWeight.w500),
+    ),
     colorScheme: scheme,
     scaffoldBackgroundColor: background,
     appBarTheme: const AppBarTheme(backgroundColor: background, foregroundColor: ink),
-    navigationBarTheme: const NavigationBarThemeData(backgroundColor: surface),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: surface,
+      labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+        fontSize: 12,
+        color: states.contains(WidgetState.selected) ? darkPurple : ink,
+        fontWeight: states.contains(WidgetState.selected)
+            ? FontWeight.w600
+            : FontWeight.w500,
+      )),
+    ),
+    listTileTheme: const ListTileThemeData(
+      subtitleTextStyle: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: Color(0xFF665773),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: surface,
       elevation: 1,

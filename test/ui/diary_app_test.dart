@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:diary_app/app/app.dart';
 import 'package:diary_app/app/router/diary_router.dart';
+import 'package:diary_app/app/theme/diary_theme.dart';
 import 'package:diary_app/core/database/app_database.dart';
 import 'package:diary_app/core/providers/diary_providers.dart';
 import 'package:diary_app/core/services/photo_selection.dart';
@@ -20,6 +21,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:synchronized/synchronized.dart';
 
 import '../support/test_credentials.dart';
+
+class TestPinService extends PinService {
+  TestPinService() : super(TestCredentials());
+
+  @override
+  Future<bool> verify(String pin) async => pin == '1234';
+}
+
+Finder coverImage(String path) => find.byWidgetPredicate(
+  (widget) =>
+      widget is Image &&
+      widget.fit == BoxFit.cover &&
+      widget.image is AssetImage &&
+      (widget.image as AssetImage).assetName == path,
+);
 
 class TestPhotoSelection implements PhotoSelection {
   TestPhotoSelection(this.photo);
@@ -136,9 +152,17 @@ void main() {
     await settle(tester);
     expect(prefs.onboarded, isTrue);
     expect(find.text('هنوز خاطره‌ای ثبت نکرده‌اید.'), findsOneWidget);
+    final backdrop = find.byKey(const ValueKey('memories-backdrop'));
+    expect(backdrop, findsOneWidget);
+    final theme = Theme.of(tester.element(find.text(diaryTitle))).textTheme;
+    expect(theme.headlineMedium?.fontWeight, FontWeight.w700);
+    expect(theme.titleMedium?.fontWeight, FontWeight.w600);
+    expect(theme.titleSmall?.fontWeight, FontWeight.w500);
+    expect(theme.bodyLarge?.fontWeight, FontWeight.w400);
     await tester.tap(find.widgetWithText(NavigationDestination, 'دسته‌بندی‌ها'));
     await settle(tester);
     expect(find.text('خانواده'), findsOneWidget);
+    expect(backdrop, findsNothing);
     await tester.tap(find.widgetWithText(NavigationDestination, 'تنظیمات'));
     await settle(tester);
     expect(find.text('راهنمای برنامه'), findsOneWidget);
@@ -176,16 +200,36 @@ void main() {
   });
 
   diaryWidgetTest('startup and background locks hide navigation until unlocked', (tester) async {
+    pin = TestPinService();
+    await memories.save(
+      const MemoryDraft(title: 'خاطره خصوصی', date: '2025-03-20'),
+    );
     final gate = await launch(tester, locked: true);
-    expect(find.text('ورود'), findsOneWidget);
+    final enter = find.widgetWithText(FilledButton, 'ورود');
+    final input = find.byType(TextField);
+    expect(enter, findsOneWidget);
+    expect(coverImage('assets/images/welcome_background.png'), findsOneWidget);
+    expect(find.text('لطفاً رمز ورود خود را وارد کنید'), findsOneWidget);
+    expect(tester.widget<TextField>(input).obscureText, isTrue);
+    expect(tester.widget<TextField>(input).style?.fontWeight, FontWeight.w600);
     expect(find.byType(NavigationBar), findsNothing);
-    gate.unlock();
+    expect(find.text('خاطره خصوصی'), findsNothing);
+    await tester.enterText(input, '۰۰۰۰');
+    await tester.tap(enter);
+    await settle(tester);
+    expect(find.text('رمز ورود درست نیست.'), findsOneWidget);
+    expect(find.text('خاطره خصوصی'), findsNothing);
+    await tester.enterText(input, '۱۲۳۴');
+    await tester.tap(enter);
     await settle(tester);
     expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('خاطره خصوصی'), findsOneWidget);
     gate.lifecycle(AppLifecycleState.paused);
     gate.lifecycle(AppLifecycleState.resumed);
     await settle(tester);
-    expect(find.text('ورود'), findsOneWidget);
+    expect(enter, findsOneWidget);
+    expect(coverImage('assets/images/welcome_background.png'), findsOneWidget);
+    expect(find.text('خاطره خصوصی'), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
   });
 

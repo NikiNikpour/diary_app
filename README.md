@@ -70,7 +70,7 @@ Choose the permanent application ID before publishing. Keep an offline copy of t
 
 ## Assets and verification
 
-If supplied, place `design/welcome_background.png` in the project before bootstrapping or commit the copy in `assets/images/welcome_background.png`. The app uses a gradient when the image is absent. The design reference and welcome image were absent at implementation time. Android supplies the Persian font fallback. A future Vazirmatn bundle should include its font license and be registered in `pubspec.yaml`.
+The welcome and PIN screens share `assets/images/welcome_background.png`. The main memories list uses a fixed lavender gradient pending standalone background artwork. The supplied memories mockup includes screen controls and text. Typography weights are set in the app theme, with Android supplying the Persian font. A Vazirmatn bundle should include its font license and be registered in `pubspec.yaml`.
 
 Widget tests use one in-memory Drift database per test. They unmount the Riverpod scope and flush its disposal before closing the database. Drift closes query streams synchronously in these tests, and the filesystem and backup integration tests continue to exercise the production asynchronous operations. Widget tests have a 30-second timeout and a 2-second simulated frame-settling limit. Codemagic uses expanded reporting, a 60-second default test timeout, and a 5-minute limit for the entire test command.
 

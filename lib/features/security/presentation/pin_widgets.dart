@@ -31,6 +31,7 @@ class PinField extends StatelessWidget {
     obscureText: true,
     keyboardType: TextInputType.number,
     textDirection: TextDirection.ltr,
+    style: Theme.of(context).textTheme.titleMedium,
     autocorrect: false,
     enableSuggestions: false,
     inputFormatters: [
@@ -90,31 +91,92 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Center(child: SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(children: [
-          const Icon(Icons.lock_outline, size: 48, color: purple),
-          const SizedBox(height: gap),
-          Text(diaryTitle, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: gap),
-          if (widget.initializationError)
-            const Text('دسترسی به رمز ورود ممکن نشد. برنامه را دوباره باز کنید.')
-          else ...[
-            PinField(_pin, 'رمز ورود', enabled: !_busy, submit: _unlock),
-            if (_error != null) Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!, style: const TextStyle(color: danger)),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            welcomeBackground,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
+          Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+            child: SafeArea(
+              child: Align(
+                alignment: const Alignment(0, -.45),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: surface.withValues(alpha: .92),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: Colors.white.withValues(alpha: .8)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: darkPurple.withValues(alpha: .17),
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Icon(Icons.lock_outline_rounded, size: 44, color: purple),
+                            const SizedBox(height: 8),
+                            Text(
+                              diaryTitle,
+                              textAlign: TextAlign.center,
+                              style: text.headlineMedium?.copyWith(color: darkPurple),
+                            ),
+                            const SizedBox(height: 8),
+                            if (widget.initializationError)
+                              const Text(
+                                'دسترسی به رمز ورود ممکن نشد. برنامه را دوباره باز کنید.',
+                                textAlign: TextAlign.center,
+                              )
+                            else ...[
+                              Text(
+                                'لطفاً رمز ورود خود را وارد کنید',
+                                textAlign: TextAlign.center,
+                                style: text.titleSmall?.copyWith(color: darkPurple),
+                              ),
+                              const SizedBox(height: gap),
+                              PinField(_pin, 'رمز ورود', enabled: !_busy, submit: _unlock),
+                              if (_error != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Text(_error!, style: const TextStyle(color: danger)),
+                                ),
+                              const SizedBox(height: gap),
+                              FilledButton(
+                                onPressed: _busy ? null : _unlock,
+                                child: const Text('ورود'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: gap),
-            FilledButton(onPressed: _busy ? null : _unlock, child: const Text('ورود')),
-          ],
-        ]),
+          ),
+        ],
       ),
-    ))),
-  );
+    );
+  }
 }
 
 class PinSettings extends StatefulWidget {

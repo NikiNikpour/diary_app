@@ -99,10 +99,18 @@ class _MemoryContent extends ConsumerWidget {
             ),
           ),
         const SizedBox(height: gap),
-        Text(item.title, style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          item.title,
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            fontWeight: Theme.of(context).textTheme.titleMedium?.fontWeight,
+          ),
+        ),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 4, children: [
-          Chip(avatar: const Icon(Icons.event_outlined), label: Text(jalaliDate(item.date))),
+          Chip(
+            avatar: const Icon(Icons.event_outlined),
+            label: Text(jalaliDate(item.date), style: Theme.of(context).textTheme.titleSmall),
+          ),
           Chip(label: Text(category ?? 'بدون دسته‌بندی')),
         ]),
         if (item.description.isNotEmpty) ...[
