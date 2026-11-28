@@ -22,7 +22,24 @@ workflows:
       - name: Analyze
         script: flutter analyze
       - name: Test
-        script: flutter test
+        script: |
+          python3 - <<'PY'
+          import os
+          import signal
+          import subprocess
+
+          command = ["flutter", "test", "--no-pub", "--reporter", "expanded", "--timeout", "60s"]
+          with subprocess.Popen(command, start_new_session=True) as tests:
+              try:
+                  status = tests.wait(timeout=300)
+              except subprocess.TimeoutExpired:
+                  try:
+                      os.killpg(tests.pid, signal.SIGKILL)
+                  except ProcessLookupError:
+                      pass
+                  raise SystemExit("Flutter test step exceeded its 5-minute limit.")
+          raise SystemExit(status)
+          PY
       - name: Build debug APK
         script: flutter build apk --debug
     artifacts:

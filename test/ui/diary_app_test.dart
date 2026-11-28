@@ -11,6 +11,7 @@ import 'package:diary_app/features/memories/data/local_memories.dart';
 import 'package:diary_app/features/memories/domain/memory.dart';
 import 'package:diary_app/features/security/data/pin_service.dart';
 import 'package:diary_app/features/settings/data/preferences.dart';
+import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,8 +36,35 @@ class TestPhotoSelection implements PhotoSelection {
   }
 }
 
+// Keep tiny local fixture operations in the widget test zone. The data tests
+// exercise the production asynchronous filesystem operations.
+class TestPhotoStore extends PhotoStore {
+  TestPhotoStore(super.root);
+
+  var _nextImage = 0;
+
+  @override
+  Future<String> stage(File source) async {
+    staging.createSync(recursive: true);
+    final name = 'fixture-${++_nextImage}.jpg';
+    source.copySync(file(name, staged: true).path);
+    return name;
+  }
+
+  @override
+  Future<void> promote(String name) async {
+    managed.createSync(recursive: true);
+    file(name, staged: true).copySync(file(name).path);
+  }
+
+  @override
+  Future<void> remove(String name, {bool staged = false}) async {
+    final target = file(name, staged: staged);
+    if (target.existsSync()) target.deleteSync();
+  }
+}
+
 void main() {
-  late Directory directory;
   late AppDatabase db;
   late DiaryPreferences prefs;
   late PinService pin;
@@ -44,22 +72,37 @@ void main() {
   late LocalCategories categories;
   late PhotoStore photos;
 
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    prefs = DiaryPreferences(await SharedPreferences.getInstance());
-    directory = await Directory.systemTemp.createTemp('diary_ui_');
-    db = AppDatabase(NativeDatabase.memory());
-    photos = PhotoStore(directory);
-    final lock = Lock();
-    memories = LocalMemories(db, photos, lock);
-    categories = LocalCategories(db, lock);
-    pin = PinService(TestCredentials());
-  });
-
-  tearDown(() async {
-    await db.close();
-    await directory.delete(recursive: true);
-  });
+  void diaryWidgetTest(String description, WidgetTesterCallback exercise) {
+    testWidgets(description, (tester) async {
+      final directory = Directory.systemTemp.createTempSync('diary_ui_');
+      db = AppDatabase(DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ));
+      try {
+        SharedPreferences.setMockInitialValues({});
+        prefs = DiaryPreferences(await SharedPreferences.getInstance());
+        photos = TestPhotoStore(directory);
+        final lock = Lock();
+        memories = LocalMemories(db, photos, lock);
+        categories = LocalCategories(db, lock);
+        pin = PinService(TestCredentials());
+        await exercise(tester);
+      } finally {
+        try {
+          // ProviderScope cancels query subscriptions while fake time is active.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(Duration.zero);
+        } finally {
+          try {
+            await db.close();
+          } finally {
+            directory.deleteSync(recursive: true);
+          }
+        }
+      }
+    }, timeout: const Timeout(Duration(seconds: 30)));
+  }
 
   Future<DiaryGate> launch(
     WidgetTester tester, {
@@ -84,7 +127,7 @@ void main() {
     return gate;
   }
 
-  testWidgets('first launch persists onboarding and opens Persian RTL navigation', (tester) async {
+  diaryWidgetTest('first launch persists onboarding and opens Persian RTL navigation', (tester) async {
     await launch(tester, onboarded: false);
     final start = find.text('شروع ثبت خاطره');
     expect(start, findsOneWidget);
@@ -101,10 +144,10 @@ void main() {
     expect(find.text('راهنمای برنامه'), findsOneWidget);
   });
 
-  testWidgets('validates the create form, opens details and edit, and confirms deletion', (tester) async {
-    await tester.runAsync(() => memories.save(const MemoryDraft(
+  diaryWidgetTest('validates the create form, opens details and edit, and confirms deletion', (tester) async {
+    await memories.save(const MemoryDraft(
       title: 'یادداشت آزمایشی', description: 'متن نمونه', date: '2025-03-20',
-    )));
+    ));
     await launch(tester);
     await tester.tap(find.byTooltip('افزودن خاطره'));
     await settle(tester);
@@ -132,7 +175,7 @@ void main() {
     expect(find.text('هنوز خاطره‌ای ثبت نکرده‌اید.'), findsOneWidget);
   });
 
-  testWidgets('startup and background locks hide navigation until unlocked', (tester) async {
+  diaryWidgetTest('startup and background locks hide navigation until unlocked', (tester) async {
     final gate = await launch(tester, locked: true);
     expect(find.text('ورود'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -146,17 +189,12 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 
-  testWidgets('discarding an edit removes picked staging files and preserves saved photos', (tester) async {
-    final setup = await tester.runAsync(() async {
-      final source = File('${directory.path}/picked.jpg');
-      await source.writeAsBytes([1, 2, 3]);
-      final original = await photos.stage(source);
-      final id = await memories.save(MemoryDraft(
-        title: 'خاطره با عکس', date: '2025-03-20', photos: [original],
-      ));
-      return (source, original, id);
-    });
-    final (source, original, id) = setup!;
+  diaryWidgetTest('discarding an edit removes picked staging files and preserves saved photos', (tester) async {
+    final source = File('${photos.root.path}/picked.jpg')..writeAsBytesSync([1, 2, 3]);
+    final original = await photos.stage(source);
+    final id = await memories.save(MemoryDraft(
+      title: 'خاطره با عکس', date: '2025-03-20', photos: [original],
+    ));
     final selection = TestPhotoSelection(source);
     await launch(tester, selection: selection);
     await tester.tap(find.text('خاطره با عکس'));
@@ -170,23 +208,22 @@ void main() {
     await tester.tap(find.text('انتخاب از گالری'));
     await settle(tester);
     expect(selection.lastSource, PhotoSource.gallery);
+    expect(photos.staging.listSync(), hasLength(1));
     await tester.pageBack();
     await settle(tester);
     expect(find.text('خروج از ویرایش'), findsOneWidget);
     await tester.tap(find.text('خروج'));
     await settle(tester);
-    await tester.runAsync(() async {
-      expect((await memories.get(id))?.photos, [original]);
-      expect(await photos.file(original).exists(), isTrue);
-      expect(await photos.staging.list().isEmpty, isTrue);
-    });
+    expect((await memories.get(id))?.photos, [original]);
+    expect(photos.file(original).existsSync(), isTrue);
+    expect(photos.staging.listSync(), isEmpty);
   });
 }
 
 Future<void> settle(WidgetTester tester) async {
-  // Flush native database stream callbacks between rendered frames.
-  for (var i = 0; i < 8; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-    await tester.pump(const Duration(milliseconds: 100));
-  }
+  await tester.pumpAndSettle(
+    const Duration(milliseconds: 50),
+    EnginePhase.sendSemanticsUpdate,
+    const Duration(seconds: 2),
+  );
 }

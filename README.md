@@ -56,7 +56,7 @@ dart run build_runner build --delete-conflicting-outputs
 dart format lib test
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
-flutter test
+flutter test --reporter expanded --timeout 60s
 flutter build apk --debug
 ```
 
@@ -71,5 +71,7 @@ Choose the permanent application ID before publishing. Keep an offline copy of t
 ## Assets and verification
 
 If supplied, place `design/welcome_background.png` in the project before bootstrapping or commit the copy in `assets/images/welcome_background.png`. The app uses a gradient when the image is absent. The design reference and welcome image were absent at implementation time. Android supplies the Persian font fallback. A future Vazirmatn bundle should include its font license and be registered in `pubspec.yaml`.
+
+Widget tests use one in-memory Drift database per test. They unmount the Riverpod scope and flush its disposal before closing the database. Drift closes query streams synchronously in these tests, and the filesystem and backup integration tests continue to exercise the production asynchronous operations. Widget tests have a 30-second timeout and a 2-second simulated frame-settling limit. Codemagic uses expanded reporting, a 60-second default test timeout, and a 5-minute limit for the entire test command.
 
 The checked-in workflow is the first full verification gate. Android camera, picker, sharing, backup transfer, and lock behavior also need a device smoke test before release.
