@@ -10,6 +10,7 @@ import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/security/data/pin_service.dart';
 import '../../features/security/presentation/pin_widgets.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/diary_widgets.dart';
 
 class DiaryGate extends ChangeNotifier {
@@ -57,6 +58,9 @@ class DiaryGate extends ChangeNotifier {
 
 int _id(GoRouterState state, String name) => int.parse(state.pathParameters[name]!);
 
+GoRouterWidgetBuilder _withBackground(GoRouterWidgetBuilder builder) =>
+    (context, state) => AppBackground(child: builder(context, state));
+
 GoRouter createRouter(DiaryGate gate, PinService pin) => GoRouter(
   initialLocation: '/memories',
   refreshListenable: gate,
@@ -67,14 +71,14 @@ GoRouter createRouter(DiaryGate gate, PinService pin) => GoRouter(
     if (location == '/lock' || location == '/welcome' || location == '/') return '/memories';
     return null;
   },
-  errorBuilder: (_, state) => const Scaffold(body: ErrorState()),
+  errorBuilder: _withBackground((_, state) => const Scaffold(body: ErrorState())),
   routes: [
     GoRoute(path: '/welcome', builder: (_, state) => WelcomeScreen(onComplete: gate.finishWelcome)),
     GoRoute(path: '/lock', builder: (_, state) => LockScreen(
       service: pin, onUnlock: gate.unlock, initializationError: gate.initializationError,
     )),
     StatefulShellRoute.indexedStack(
-      builder: (_, state, shell) => _DiaryShell(shell),
+      builder: (_, state, shell) => AppBackground(child: _DiaryShell(shell)),
       branches: [
         StatefulShellBranch(routes: [
           GoRoute(path: '/memories', builder: (_, state) => const MemoryListScreen()),
@@ -90,16 +94,16 @@ GoRouter createRouter(DiaryGate gate, PinService pin) => GoRouter(
         ]),
       ],
     ),
-    GoRoute(path: '/new', builder: (_, state) => MemoryEditor(
+    GoRoute(path: '/new', builder: _withBackground((_, state) => MemoryEditor(
       category: int.tryParse(state.uri.queryParameters['category'] ?? ''),
-    )),
-    GoRoute(path: '/memory/:id', builder: (_, state) => MemoryDetails(_id(state, 'id')), routes: [
-      GoRoute(path: 'edit', builder: (_, state) => MemoryEditor(id: _id(state, 'id'))),
+    ))),
+    GoRoute(path: '/memory/:id', builder: _withBackground((_, state) => MemoryDetails(_id(state, 'id'))), routes: [
+      GoRoute(path: 'edit', builder: _withBackground((_, state) => MemoryEditor(id: _id(state, 'id')))),
       GoRoute(path: 'photos/:index', builder: (_, state) => PhotoViewer(_id(state, 'id'), _id(state, 'index'))),
     ]),
-    GoRoute(path: '/category/:id', builder: (_, state) => MemoryListScreen(category: _id(state, 'id'))),
-    GoRoute(path: '/backup', builder: (_, state) => const BackupScreen(restore: false)),
-    GoRoute(path: '/restore', builder: (_, state) => const BackupScreen(restore: true)),
+    GoRoute(path: '/category/:id', builder: _withBackground((_, state) => MemoryListScreen(category: _id(state, 'id')))),
+    GoRoute(path: '/backup', builder: _withBackground((_, state) => const BackupScreen(restore: false))),
+    GoRoute(path: '/restore', builder: _withBackground((_, state) => const BackupScreen(restore: true))),
   ],
 );
 

@@ -12,6 +12,8 @@ import 'package:diary_app/features/memories/data/local_memories.dart';
 import 'package:diary_app/features/memories/domain/memory.dart';
 import 'package:diary_app/features/security/data/pin_service.dart';
 import 'package:diary_app/features/settings/data/preferences.dart';
+import 'package:diary_app/shared/widgets/app_background.dart';
+import 'package:diary_app/shared/widgets/diary_widgets.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +38,21 @@ Finder coverImage(String path) => find.byWidgetPredicate(
       widget.image is AssetImage &&
       (widget.image as AssetImage).assetName == path,
 );
+
+void expectSharedBackground(WidgetTester tester) {
+  expect(coverImage('assets/images/app_background.png'), findsOneWidget);
+  final scaffolds = tester.widgetList<Scaffold>(find.byType(Scaffold));
+  expect(scaffolds, isNotEmpty);
+  for (final element in find.byType(Scaffold).evaluate()) {
+    final scaffold = element.widget as Scaffold;
+    final theme = Theme.of(element);
+    expect(scaffold.backgroundColor ?? theme.scaffoldBackgroundColor, Colors.transparent);
+    final appBar = scaffold.appBar;
+    if (appBar is AppBar) {
+      expect(appBar.backgroundColor ?? theme.appBarTheme.backgroundColor, Colors.transparent);
+    }
+  }
+}
 
 class TestPhotoSelection implements PhotoSelection {
   TestPhotoSelection(this.photo);
@@ -147,14 +164,17 @@ void main() {
     await launch(tester, onboarded: false);
     final start = find.text('شروع ثبت خاطره');
     expect(start, findsOneWidget);
+    expect(coverImage('assets/images/welcome_background.png'), findsOneWidget);
+    expect(find.byType(AppBackground), findsNothing);
     expect(Directionality.of(tester.element(start)), TextDirection.rtl);
     await tester.tap(start);
     await settle(tester);
     expect(prefs.onboarded, isTrue);
     expect(find.text('هنوز خاطره‌ای ثبت نکرده‌اید.'), findsOneWidget);
-    final backdrop = find.byKey(const ValueKey('memories-backdrop'));
-    expect(backdrop, findsOneWidget);
-    final theme = Theme.of(tester.element(find.text(diaryTitle))).textTheme;
+    expectSharedBackground(tester);
+    final context = tester.element(find.text(diaryTitle));
+    final theme = Theme.of(context).textTheme;
+    expect(theme.headlineMedium?.fontFamily, 'Vazirmatn');
     expect(theme.headlineMedium?.fontWeight, FontWeight.w700);
     expect(theme.titleMedium?.fontWeight, FontWeight.w600);
     expect(theme.titleSmall?.fontWeight, FontWeight.w500);
@@ -162,10 +182,23 @@ void main() {
     await tester.tap(find.widgetWithText(NavigationDestination, 'دسته‌بندی‌ها'));
     await settle(tester);
     expect(find.text('خانواده'), findsOneWidget);
-    expect(backdrop, findsNothing);
+    expectSharedBackground(tester);
+    await tester.tap(find.text('خانواده'));
+    await settle(tester);
+    expectSharedBackground(tester);
+    await tester.pageBack();
+    await settle(tester);
     await tester.tap(find.widgetWithText(NavigationDestination, 'تنظیمات'));
     await settle(tester);
     expect(find.text('راهنمای برنامه'), findsOneWidget);
+    expectSharedBackground(tester);
+    for (final label in ['ایجاد نسخه پشتیبان', 'بازگردانی نسخه پشتیبان']) {
+      await tester.tap(find.text(label));
+      await settle(tester);
+      expectSharedBackground(tester);
+      await tester.pageBack();
+      await settle(tester);
+    }
   });
 
   diaryWidgetTest('validates the create form, opens details and edit, and confirms deletion', (tester) async {
@@ -174,6 +207,15 @@ void main() {
     ));
     await launch(tester);
     await tester.tap(find.byTooltip('افزودن خاطره'));
+    await settle(tester);
+    expectSharedBackground(tester);
+    await tester.tap(find.textContaining('تاریخ خاطره •'));
+    await settle(tester);
+    final pickerTheme = Theme.of(tester.element(find.byType(Dialog))).datePickerTheme;
+    expect(pickerTheme.dayStyle?.fontFamily, 'Vazirmatn');
+    expect(pickerTheme.yearStyle?.fontFamily, 'Vazirmatn');
+    expect(pickerTheme.dayStyle?.fontFeatures, isNotEmpty);
+    await tester.binding.handlePopRoute();
     await settle(tester);
     final save = find.text('ذخیرهٔ خاطره');
     await tester.ensureVisible(save);
@@ -185,9 +227,11 @@ void main() {
     await tester.tap(find.text('یادداشت آزمایشی'));
     await settle(tester);
     expect(find.text('متن نمونه'), findsOneWidget);
+    expectSharedBackground(tester);
     await tester.tap(find.byTooltip('ویرایش'));
     await settle(tester);
     expect(find.text('ویرایش خاطره'), findsOneWidget);
+    expectSharedBackground(tester);
     expect(find.text('یادداشت آزمایشی'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
@@ -209,9 +253,11 @@ void main() {
     final input = find.byType(TextField);
     expect(enter, findsOneWidget);
     expect(coverImage('assets/images/welcome_background.png'), findsOneWidget);
+    expect(find.byType(AppBackground), findsNothing);
     expect(find.text('لطفاً رمز ورود خود را وارد کنید'), findsOneWidget);
     expect(tester.widget<TextField>(input).obscureText, isTrue);
     expect(tester.widget<TextField>(input).style?.fontWeight, FontWeight.w600);
+    expect(tester.widget<TextField>(input).style?.fontFamily, 'Vazirmatn');
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('خاطره خصوصی'), findsNothing);
     await tester.enterText(input, '۰۰۰۰');
@@ -242,6 +288,12 @@ void main() {
     final selection = TestPhotoSelection(source);
     await launch(tester, selection: selection);
     await tester.tap(find.text('خاطره با عکس'));
+    await settle(tester);
+    await tester.tap(find.byType(PhotoView));
+    await settle(tester);
+    expect(find.byType(AppBackground), findsNothing);
+    expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, Colors.black);
+    await tester.pageBack();
     await settle(tester);
     await tester.tap(find.byTooltip('ویرایش'));
     await settle(tester);

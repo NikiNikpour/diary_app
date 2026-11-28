@@ -23,7 +23,6 @@ class _MemoryListState extends ConsumerState<MemoryListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final showBackdrop = widget.category == null;
     final options = ref.watch(categories).valueOrNull ?? [];
     final scope = widget.category == null ? _scope : MemoryScope.category;
     final category = widget.category ?? _category;
@@ -32,11 +31,7 @@ class _MemoryListState extends ConsumerState<MemoryListScreen> {
     final store = ref.watch(photoStore);
     final name = options.where((option) => option.id == widget.category).firstOrNull?.name;
     return Scaffold(
-      extendBodyBehindAppBar: showBackdrop,
       appBar: AppBar(
-        backgroundColor: showBackdrop ? Colors.transparent : null,
-        surfaceTintColor: showBackdrop ? Colors.transparent : null,
-        shadowColor: showBackdrop ? Colors.transparent : null,
         title: _searching
             ? TextField(
                 autofocus: true,
@@ -90,81 +85,54 @@ class _MemoryListState extends ConsumerState<MemoryListScreen> {
         onPressed: () => context.push('/new${widget.category == null ? '' : '?category=${widget.category}'}'),
         child: const Icon(Icons.add),
       ),
-      body: _MemoriesBackdrop(
-        enabled: showBackdrop,
-        child: results.when(
-          loading: () => const LoadState(),
-          error: (_, __) => ErrorState(retry: () => ref.invalidate(memories(filter))),
-          data: (items) {
-            if (items.isEmpty) {
-              if (scope != MemoryScope.all || _query.trim().isNotEmpty) {
-                return const EmptyState(Icons.search_off, 'خاطره‌ای پیدا نشد.');
-              }
-              return const EmptyState(
-                Icons.auto_stories_outlined,
-                'هنوز خاطره‌ای ثبت نکرده‌اید.',
-                subtitle: 'اولین خاطره‌تان را ثبت کنید.',
-              );
+      body: results.when(
+        loading: () => const LoadState(),
+        error: (_, __) => ErrorState(retry: () => ref.invalidate(memories(filter))),
+        data: (items) {
+          if (items.isEmpty) {
+            if (scope != MemoryScope.all || _query.trim().isNotEmpty) {
+              return const EmptyState(Icons.search_off, 'خاطره‌ای پیدا نشد.');
             }
-            return ListView.builder(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(gap, 8, gap, 88),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final item = items[index];
-                return Card(
-                  color: showBackdrop ? surface.withValues(alpha: .95) : null,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(10),
-                    leading: SizedBox(
-                      width: 52,
-                      height: 52,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: PhotoView(store, item.photos.firstOrNull, width: 180),
-                      ),
-                    ),
-                    title: Text(
-                      item.title,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(jalaliDate(item.date)),
-                    trailing: item.favorite
-                        ? const Icon(Icons.favorite, color: purple, semanticLabel: 'ویژه')
-                        : null,
-                    onTap: () => context.push('/memory/${item.id}'),
-                  ),
-                );
-              },
+            return const EmptyState(
+              Icons.auto_stories_outlined,
+              'هنوز خاطره‌ای ثبت نکرده‌اید.',
+              subtitle: 'اولین خاطره‌تان را ثبت کنید.',
             );
-          },
-        ),
+          }
+          return ListView.builder(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(gap, 8, gap, 88),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return Card(
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(10),
+                  leading: SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: PhotoView(store, item.photos.firstOrNull, width: 180),
+                    ),
+                  ),
+                  title: Text(
+                    item.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(jalaliDate(item.date)),
+                  trailing: item.favorite
+                      ? const Icon(Icons.favorite, color: purple, semanticLabel: 'ویژه')
+                      : null,
+                  onTap: () => context.push('/memory/${item.id}'),
+                ),
+              );
+            },
+          );
+        },
       ),
-    );
-  }
-}
-
-class _MemoriesBackdrop extends StatelessWidget {
-  const _MemoriesBackdrop({required this.enabled, required this.child});
-
-  final bool enabled;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!enabled) return child;
-    return DecoratedBox(
-      key: const ValueKey('memories-backdrop'),
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -.25),
-          radius: 1.15,
-          colors: [surface, background, Color(0xFFE5D4F3)],
-        ),
-      ),
-      child: SafeArea(bottom: false, child: child),
     );
   }
 }

@@ -70,7 +70,7 @@ Choose the permanent application ID before publishing. Keep an offline copy of t
 
 ## Assets and verification
 
-The welcome and PIN screens share `assets/images/welcome_background.png`. The main memories list uses a fixed lavender gradient pending standalone background artwork. The supplied memories mockup includes screen controls and text. Typography weights are set in the app theme, with Android supplying the Persian font. A Vazirmatn bundle should include its font license and be registered in `pubspec.yaml`.
+The welcome and PIN screens share `assets/images/welcome_background.png`. The tab shell and internal pages use the fixed `assets/images/app_background.png` wallpaper behind transparent scaffolds. The photo viewer has a black canvas. Material, Cupertino, and Persian date picker typography use the bundled Vazirmatn 33.003 faces in weights 400, 500, 600, and 700. The upstream SIL OFL 1.1 license is included in `assets/fonts/OFL.txt`. [Vazirmatn v33.003](https://github.com/rastikerdar/vazirmatn/releases/tag/v33.003)
 
 Widget tests use one in-memory Drift database per test. They unmount the Riverpod scope and flush its disposal before closing the database. Drift closes query streams synchronously in these tests, and the filesystem and backup integration tests continue to exercise the production asynchronous operations. Widget tests have a 30-second timeout and a 2-second simulated frame-settling limit. Codemagic uses expanded reporting, a 60-second default test timeout, and a 5-minute limit for the entire test command.
 

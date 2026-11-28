@@ -1,6 +1,10 @@
+import 'dart:ui' as ui show FontFeature;
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 const diaryTitle = 'دفتر خاطره‌ها';
+const diaryFont = 'Vazirmatn';
 const welcomeBackground = 'assets/images/welcome_background.png';
 const purple = Color(0xFF803DA5);
 const lavender = Color(0xFFA66AC7);
@@ -22,8 +26,9 @@ ThemeData diaryTheme() {
     outlineVariant: border,
     error: danger,
   );
-  return ThemeData(
+  final theme = ThemeData(
     useMaterial3: true,
+    fontFamily: diaryFont,
     textTheme: const TextTheme(
       displayLarge: TextStyle(fontWeight: FontWeight.w700),
       displayMedium: TextStyle(fontWeight: FontWeight.w700),
@@ -40,13 +45,14 @@ ThemeData diaryTheme() {
       labelLarge: TextStyle(fontWeight: FontWeight.w600),
       labelMedium: TextStyle(fontWeight: FontWeight.w500),
       labelSmall: TextStyle(fontWeight: FontWeight.w500),
-    ),
+    ).apply(fontFamily: diaryFont),
     colorScheme: scheme,
     scaffoldBackgroundColor: background,
     appBarTheme: const AppBarTheme(backgroundColor: background, foregroundColor: ink),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+        fontFamily: diaryFont,
         fontSize: 12,
         color: states.contains(WidgetState.selected) ? darkPurple : ink,
         fontWeight: states.contains(WidgetState.selected)
@@ -56,6 +62,7 @@ ThemeData diaryTheme() {
     ),
     listTileTheme: const ListTileThemeData(
       subtitleTextStyle: TextStyle(
+        fontFamily: diaryFont,
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: Color(0xFF665773),
@@ -87,6 +94,36 @@ ThemeData diaryTheme() {
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: purple,
       foregroundColor: Colors.white,
+    ),
+  );
+  final text = theme.textTheme;
+  // The Persian picker can pass Latin digits to Text. Vazirmatn's ss01
+  // renders their Persian glyphs without changing input or date parsing.
+  TextStyle? calendarStyle(TextStyle? style) =>
+      style?.copyWith(fontFeatures: const [ui.FontFeature.enable('ss01')]);
+  return theme.copyWith(
+    cupertinoOverrideTheme: CupertinoThemeData(
+      primaryColor: purple,
+      textTheme: CupertinoTextThemeData(
+        textStyle: text.bodyLarge,
+        actionTextStyle: text.labelLarge?.copyWith(color: purple),
+        tabLabelTextStyle: text.labelSmall,
+        navTitleTextStyle: text.titleLarge,
+        navLargeTitleTextStyle: text.headlineLarge,
+        navActionTextStyle: text.labelLarge?.copyWith(color: purple),
+        pickerTextStyle: text.titleMedium,
+        dateTimePickerTextStyle: text.titleMedium,
+      ),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: surface,
+      headerHeadlineStyle: calendarStyle(text.headlineMedium),
+      headerHelpStyle: calendarStyle(text.labelMedium),
+      weekdayStyle: calendarStyle(text.labelMedium),
+      dayStyle: calendarStyle(text.titleSmall),
+      yearStyle: calendarStyle(text.titleSmall),
+      cancelButtonStyle: TextButton.styleFrom(textStyle: text.labelLarge),
+      confirmButtonStyle: TextButton.styleFrom(textStyle: text.labelLarge),
     ),
   );
 }
