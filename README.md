@@ -1,6 +1,6 @@
 # دفتر خاطره‌ها · Diary App
 
-An offline Persian Android diary for writing, organizing, and revisiting memories with original photos. Version `1.0.0+1`. The temporary Android application ID is `com.nikinikpour.diaryapp`.
+An offline Persian Android diary for writing, organizing, and revisiting memories with original photos. The Android application ID is `com.nikinikpour.diaryapp`, the version name is `1.0.0`, and the version code is `1`.
 
 ## Architecture
 
@@ -64,14 +64,25 @@ The bootstrap generates Android in a temporary directory with the pinned Flutter
 
 Push the source to a repository you control, connect it to Codemagic, and select the `diary-android-debug` workflow from `codemagic.yaml`. The workflow bootstraps Android, resolves packages, generates Drift code, formats and checks the checkout, analyzes, tests, and builds. Download `build/app/outputs/flutter-apk/app-debug.apk` from the successful build's artifacts. Commit the resolved `pubspec.lock` after the first successful dependency resolution to pin transitive versions for subsequent builds. [Codemagic Flutter workflows](https://docs.codemagic.io/yaml-basic-configuration/building-a-flutter-app/)
 
-### Signing for Cafe Bazaar
+### Android release builds and signing
 
-Choose the permanent application ID before publishing. Keep an offline copy of the release keystore and use the same signing identity for future updates. Upload the key to Codemagic's Android code-signing storage, reference it in a separate release workflow with `android_signing`, and build with `flutter build apk --release`. The Gradle overlay reads the Codemagic signing variables. Increment the build number for updates and submit the signed release artifact through the Cafe Bazaar developer panel after verifying its current submission requirements. [Codemagic Android signing](https://docs.codemagic.io/yaml-code-signing/signing-android/)
+Upload the approved production keystore in Codemagic under **Team settings → Code signing identities → Android keystores** with the reference `diary-android-production`. Enter the store password, key alias, and key password in Codemagic and keep an offline copy of the keystore for future updates. The Gradle overlay reads the four signing variables supplied by Codemagic. [Codemagic Android signing](https://docs.codemagic.io/yaml-code-signing/signing-android/)
+
+Run **Android Release Build** (`android-release`). It bootstraps Android, installs dependencies, generates Drift code, analyzes the app, and runs the full test suite before building APKs. The release commands retain Flutter's default AOT compilation, icon tree shaking, and Android code and resource shrinking.
+
+| APK | Codemagic artifact path |
+| --- | --- |
+| Universal | `build/release-apks/universal/app-release.apk` |
+| ARM 32-bit | `build/release-apks/split/app-armeabi-v7a-release.apk` |
+| ARM 64-bit | `build/release-apks/split/app-arm64-v8a-release.apk` |
+| x86 64-bit | `build/release-apks/split/app-x86_64-release.apk` |
+
+The Codemagic release workflow requires the named signing identity. With no identity configured, use the existing debug workflow for a debug-key-signed APK. A release build from a fresh local bootstrap without signing credentials is unsigned. Only APKs whose signing certificate matches the approved production certificate are ready for distribution. Compare the certificate fingerprint on each APK using `apksigner verify --print-certs`.
 
 ## Assets and verification
 
-The welcome and PIN screens share `assets/images/welcome_background.png`. The tab shell and internal pages use the fixed `assets/images/app_background.png` wallpaper behind transparent scaffolds. The photo viewer has a black canvas. Material, Cupertino, and Persian date picker typography use the bundled Vazirmatn 33.003 faces in weights 400, 500, 600, and 700. The upstream SIL OFL 1.1 license is included in `assets/fonts/OFL.txt`. [Vazirmatn v33.003](https://github.com/rastikerdar/vazirmatn/releases/tag/v33.003)
+The welcome and PIN screens share `assets/images/welcome_background.webp`. The tab shell and internal pages use the fixed `assets/images/app_background.webp` wallpaper behind transparent scaffolds. The original PNGs and UI reference are in `design/`, outside the runtime asset list. The photo viewer has a black canvas. Material, Cupertino, and Persian date picker typography use the bundled Vazirmatn 33.003 faces in weights 400, 500, 600, and 700. The upstream SIL OFL 1.1 license is included in `assets/fonts/OFL.txt`. [Vazirmatn v33.003](https://github.com/rastikerdar/vazirmatn/releases/tag/v33.003)
 
 Widget tests use one in-memory Drift database per test. They unmount the Riverpod scope and flush its disposal before closing the database. Drift closes query streams synchronously in these tests, and the filesystem and backup integration tests continue to exercise the production asynchronous operations. Widget tests have a 30-second timeout and a 2-second simulated frame-settling limit. Codemagic uses expanded reporting, a 60-second default test timeout, and a 5-minute limit for the entire test command.
 
-The checked-in workflow is the first full verification gate. Android camera, picker, sharing, backup transfer, and lock behavior also need a device smoke test before release.
+After Codemagic builds the APKs, install the universal APK and a matching split APK for device smoke testing. Check onboarding and Persian RTL typography, PIN setup and re-entry after backgrounding, memory creation and editing with picked and captured photos, persistence after relaunch, and backup export, sharing, and restore. These checks cover SQLite, secure storage, and the Android plugins in the shrunk release build.

@@ -44,3 +44,57 @@ workflows:
         script: flutter build apk --debug
     artifacts:
       - build/app/outputs/flutter-apk/app-debug.apk
+
+  android-release:
+    name: Android Release Build
+    max_build_duration: 45
+    environment:
+      flutter: 3.32.8
+      java: 17
+      android_signing:
+        - diary-android-production
+    scripts:
+      - name: Validate configuration and bootstrap Android
+        script: bash tool/android-bootstrap.sh
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Generate Drift code
+        script: dart run build_runner build --delete-conflicting-outputs
+      - name: Analyze
+        script: flutter analyze
+      - name: Test
+        script: |
+          python3 - <<'PY'
+          import os
+          import signal
+          import subprocess
+
+          command = ["flutter", "test", "--no-pub", "--reporter", "expanded", "--timeout", "60s"]
+          with subprocess.Popen(command, start_new_session=True) as tests:
+              try:
+                  status = tests.wait(timeout=300)
+              except subprocess.TimeoutExpired:
+                  try:
+                      os.killpg(tests.pid, signal.SIGKILL)
+                  except ProcessLookupError:
+                      pass
+                  raise SystemExit("Flutter test step exceeded its 5-minute limit.")
+          raise SystemExit(status)
+          PY
+      - name: Build and stage universal release APK
+        script: |
+          set -euo pipefail
+          flutter build apk --release
+          mkdir -p build/release-apks/universal
+          cp build/app/outputs/flutter-apk/app-release.apk build/release-apks/universal/
+      - name: Build and stage per-ABI release APKs
+        script: |
+          set -euo pipefail
+          flutter build apk --release --split-per-abi
+          mkdir -p build/release-apks/split
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" build/release-apks/split/
+          done
+    artifacts:
+      - build/release-apks/universal/*.apk
+      - build/release-apks/split/*.apk

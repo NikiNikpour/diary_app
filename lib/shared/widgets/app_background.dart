@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/diary_theme.dart';
 
-const appBackgroundAsset = 'assets/images/app_background.png';
+const appBackgroundAsset = 'assets/images/app_background.webp';
 
 /// Shared backdrop for internal routes and the entire tab shell.
 class AppBackground extends StatelessWidget {

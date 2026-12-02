@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 const diaryTitle = 'دفتر خاطره‌ها';
 const diaryFont = 'Vazirmatn';
-const welcomeBackground = 'assets/images/welcome_background.png';
+const welcomeBackground = 'assets/images/welcome_background.webp';
 const purple = Color(0xFF803DA5);
 const lavender = Color(0xFFA66AC7);
 const darkPurple = Color(0xFF582477);

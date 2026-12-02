@@ -26,16 +26,16 @@ android {
         versionName = flutter.versionName
     }
     val signingPath = System.getenv("CM_KEYSTORE_PATH")
-    if (signingPath != null) {
-        signingConfigs.create("release") {
-            storeFile = file(signingPath)
-            storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("CM_KEY_ALIAS")
-            keyPassword = System.getenv("CM_KEY_PASSWORD")
+    if (!signingPath.isNullOrBlank()) {
+        val releaseKeystore = file(signingPath)
+        require(releaseKeystore.isFile) { "Codemagic Android keystore is missing." }
+        val releaseSigning = signingConfigs.create("release") {
+            storeFile = releaseKeystore
+            storePassword = providers.environmentVariable("CM_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("CM_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("CM_KEY_PASSWORD").get()
         }
-        buildTypes.getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
-        }
+        buildTypes.getByName("release").signingConfig = releaseSigning
     }
 }
 

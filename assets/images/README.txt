@@ -1,1 +1,1 @@
-Optional welcome_background.png can be placed in this directory.
+The runtime backgrounds are WebP files. The original PNGs are in design/.

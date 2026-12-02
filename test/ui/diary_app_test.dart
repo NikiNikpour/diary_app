@@ -40,7 +40,7 @@ Finder coverImage(String path) => find.byWidgetPredicate(
 );
 
 void expectSharedBackground(WidgetTester tester) {
-  expect(coverImage('assets/images/app_background.png'), findsOneWidget);
+  expect(coverImage('assets/images/app_background.webp'), findsOneWidget);
   final scaffolds = tester.widgetList<Scaffold>(find.byType(Scaffold));
   expect(scaffolds, isNotEmpty);
   for (final element in find.byType(Scaffold).evaluate()) {
@@ -164,13 +164,13 @@ void main() {
     await launch(tester, onboarded: false);
     final start = find.text('شروع ثبت خاطره');
     expect(start, findsOneWidget);
-    expect(coverImage('assets/images/welcome_background.png'), findsOneWidget);
+    expect(coverImage('assets/images/welcome_background.webp'), findsOneWidget);
     expect(find.byType(AppBackground), findsNothing);
     expect(Directionality.of(tester.element(start)), TextDirection.rtl);
     await tester.tap(start);
     await settle(tester);
     expect(prefs.onboarded, isTrue);
-    expect(coverImage('assets/images/welcome_background.png'), findsNothing);
+    expect(coverImage('assets/images/welcome_background.webp'), findsNothing);
     final navigation = find.byType(NavigationBar);
     expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
     expect(Directionality.of(tester.element(navigation)), TextDirection.rtl);
@@ -284,7 +284,7 @@ void main() {
     final enter = find.widgetWithText(FilledButton, 'ورود');
     final input = find.byType(TextField);
     expect(enter, findsOneWidget);
-    expect(coverImage('assets/images/welcome_background.png'), findsOneWidget);
+    expect(coverImage('assets/images/welcome_background.webp'), findsOneWidget);
     expect(find.byType(AppBackground), findsNothing);
     expect(find.text('لطفاً رمز ورود خود را وارد کنید'), findsOneWidget);
     expect(tester.widget<TextField>(input).obscureText, isTrue);
@@ -306,7 +306,7 @@ void main() {
     gate.lifecycle(AppLifecycleState.resumed);
     await settle(tester);
     expect(enter, findsOneWidget);
-    expect(coverImage('assets/images/welcome_background.png'), findsOneWidget);
+    expect(coverImage('assets/images/welcome_background.webp'), findsOneWidget);
     expect(find.text('خاطره خصوصی'), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
   });

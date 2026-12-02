@@ -25,7 +25,3 @@ else
   mkdir -p "$(dirname "$activity")"
   sed "s/@APP_ID@/$application_id/g" tool/android/MainActivity.kt.in > "$activity"
 fi
-
-if [[ -f design/welcome_background.png && ! -f assets/images/welcome_background.png ]]; then
-  cp design/welcome_background.png assets/images/welcome_background.png
-fi
