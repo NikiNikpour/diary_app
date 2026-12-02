@@ -100,3 +100,37 @@ workflows:
     artifacts:
       - build/release-apks/universal/*.apk
       - build/release-apks/split/*.apk
+
+
+  android-signing-verification:
+    name: Verify Android Signing Identity
+    max_build_duration: 45
+    environment:
+      flutter: 3.32.8
+      java: 17
+      vars:
+        DIARY_PRODUCTION_SIGNING: "true"
+      android_signing:
+        - diary-android-production
+    scripts:
+      - name: Bootstrap and compile a verification APK
+        script: |
+          set -euo pipefail
+          bash tool/android-bootstrap.sh
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          flutter build apk --release
+      - name: Verify the APK against the local production certificate
+        script: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK is unavailable}}"
+          apksigner="$(find "$sdk/build-tools" -type f -name apksigner | sort | tail -n 1)"
+          test -x "$apksigner"
+          result="$("$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk)"
+          actual="$(printf '%s\n' "$result" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          expected="a7d92df892500de42b3d0e5e6015b573a46c796c8f6b7d2c95f3db22baf91c86"
+          if [[ "$actual" != "$expected" ]]; then
+            printf 'Signing certificate mismatch. APK SHA-256 fingerprint: %s\n' "$actual" >&2
+            exit 1
+          fi
+          printf 'APK signature verified. Production certificate SHA-256 fingerprint: %s\n' "$actual"
