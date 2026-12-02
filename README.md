@@ -60,24 +60,40 @@ flutter test --reporter expanded --timeout 60s
 flutter build apk --debug
 ```
 
-The bootstrap generates Android in a temporary directory with the pinned Flutter template and copies only the Android scaffold. It applies the committed manifest, Gradle configuration, and launcher icon and writes the activity using the application ID. It checks for an existing scaffold and leaves those files in place. Keep persistent Android changes in the overlay and validate them from a fresh checkout. To change identity, edit `tool/android/application-id.txt` and bootstrap from a clean checkout so the Kotlin package is regenerated.
+The bootstrap generates Android in a temporary directory with the pinned Flutter template and copies only the Android scaffold. It applies the committed manifest, Gradle configuration, and launcher icon and writes the activity using the application ID. When the scaffold already exists, it refreshes the app's Gradle configuration from the overlay. Keep persistent Android changes in the overlay and validate them from a fresh checkout. To change identity, edit `tool/android/application-id.txt` and bootstrap from a clean checkout so the Kotlin package is regenerated.
 
 Push the source to a repository you control, connect it to Codemagic, and select the `diary-android-debug` workflow from `codemagic.yaml`. The workflow bootstraps Android, resolves packages, generates Drift code, formats and checks the checkout, analyzes, tests, and builds. Download `build/app/outputs/flutter-apk/app-debug.apk` from the successful build's artifacts. Commit the resolved `pubspec.lock` after the first successful dependency resolution to pin transitive versions for subsequent builds. [Codemagic Flutter workflows](https://docs.codemagic.io/yaml-basic-configuration/building-a-flutter-app/)
 
-### Android release builds and signing
+### Android release builds for phone testing
 
-Upload the approved production keystore in Codemagic under **Team settings → Code signing identities → Android keystores** with the reference `diary-android-production`. Enter the store password, key alias, and key password in Codemagic and keep an offline copy of the keystore for future updates. The Gradle overlay reads the four signing variables supplied by Codemagic. [Codemagic Android signing](https://docs.codemagic.io/yaml-code-signing/signing-android/)
-
-Run **Android Release Build** (`android-release`). It bootstraps Android, installs dependencies, generates Drift code, analyzes the app, and runs the full test suite before building APKs. The release commands retain Flutter's default AOT compilation, icon tree shaking, and Android code and resource shrinking.
+Run **Android Release Build (Debug-signed testing)** (`android-release`). It bootstraps Android, installs dependencies, generates Drift code, analyzes the app, and runs the full test suite before building APKs. The release commands retain Flutter's default AOT compilation, icon tree shaking, and Android code and resource shrinking. Gradle signs both APK sets with Android's standard debug key. These APKs are for installation and performance testing only. Store publishing requires the approved production key.
 
 | APK | Codemagic artifact path |
 | --- | --- |
-| Universal | `build/release-apks/universal/app-release.apk` |
-| ARM 32-bit | `build/release-apks/split/app-armeabi-v7a-release.apk` |
-| ARM 64-bit | `build/release-apks/split/app-arm64-v8a-release.apk` |
-| x86 64-bit | `build/release-apks/split/app-x86_64-release.apk` |
+| Universal | `build/release-apks/universal/diary-app-release-debug-signed.apk` |
+| ARM 32-bit | `build/release-apks/split/diary-app-armeabi-v7a-release-debug-signed.apk` |
+| ARM 64-bit | `build/release-apks/split/diary-app-arm64-v8a-release-debug-signed.apk` |
+| x86 64-bit | `build/release-apks/split/diary-app-x86_64-release-debug-signed.apk` |
 
-The Codemagic release workflow requires the named signing identity. With no identity configured, use the existing debug workflow for a debug-key-signed APK. A release build from a fresh local bootstrap without signing credentials is unsigned. Only APKs whose signing certificate matches the approved production certificate are ready for distribution. Compare the certificate fingerprint on each APK using `apksigner verify --print-certs`.
+Android requires matching signing certificates for in-place updates. If installation fails because a copy signed with a different key is already installed, export a diary backup before uninstalling it.
+
+### Production signing in Codemagic
+
+When an approved production keystore is available, upload it under **Team settings → Code signing identities → Android keystores** as `diary-android-production`. Enter the passwords and key alias in Codemagic and keep an offline copy of the keystore for future updates. [Codemagic Android signing](https://docs.codemagic.io/yaml-code-signing/signing-android/)
+
+Create a separate `android-release-production` workflow based on `android-release`. Keep the build and verification steps, and configure its environment as follows.
+
+```yaml
+environment:
+  flutter: 3.32.8
+  java: 17
+  vars:
+    DIARY_PRODUCTION_SIGNING: "true"
+  android_signing:
+    - diary-android-production
+```
+
+In the production workflow, update both staging scripts and artifact paths to use a separate directory such as `build/production-apks/` and drop the `-debug-signed` filename suffix. With production signing enabled, Gradle requires all four `CM_*` signing variables and the keystore file. Before publishing, use `apksigner verify --print-certs` to match each APK's certificate fingerprint against the approved production certificate.
 
 ## Assets and verification
 

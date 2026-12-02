@@ -10,6 +10,7 @@ grep -qx 'version: 1.0.0+1' pubspec.yaml
 if [[ -d android ]]; then
   test -f android/app/build.gradle.kts
   test -f android/gradlew
+  cp tool/android/overlay/app/build.gradle.kts android/app/build.gradle.kts
 else
   temp="$(mktemp -d)"
   trap 'rm -rf "$temp"' EXIT

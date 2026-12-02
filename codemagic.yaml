@@ -46,13 +46,13 @@ workflows:
       - build/app/outputs/flutter-apk/app-debug.apk
 
   android-release:
-    name: Android Release Build
+    name: Android Release Build (Debug-signed testing)
     max_build_duration: 45
     environment:
       flutter: 3.32.8
       java: 17
-      android_signing:
-        - diary-android-production
+      vars:
+        DIARY_PRODUCTION_SIGNING: "false"
     scripts:
       - name: Validate configuration and bootstrap Android
         script: bash tool/android-bootstrap.sh
@@ -86,14 +86,16 @@ workflows:
           set -euo pipefail
           flutter build apk --release
           mkdir -p build/release-apks/universal
-          cp build/app/outputs/flutter-apk/app-release.apk build/release-apks/universal/
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            build/release-apks/universal/diary-app-release-debug-signed.apk
       - name: Build and stage per-ABI release APKs
         script: |
           set -euo pipefail
           flutter build apk --release --split-per-abi
           mkdir -p build/release-apks/split
           for abi in armeabi-v7a arm64-v8a x86_64; do
-            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" build/release-apks/split/
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" \
+              "build/release-apks/split/diary-app-$abi-release-debug-signed.apk"
           done
     artifacts:
       - build/release-apks/universal/*.apk
