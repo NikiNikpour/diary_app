@@ -18,7 +18,13 @@ coverage/
 *.aab
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.csr
 key.properties
+keystore.properties
+signing.properties
+signing-credentials.*
 local.properties
 .env
 .env.*
