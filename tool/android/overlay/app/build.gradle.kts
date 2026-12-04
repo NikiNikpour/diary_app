@@ -9,7 +9,7 @@ val diaryId = rootProject.file("../tool/android/application-id.txt").readText().
 android {
     namespace = diaryId
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -31,6 +31,7 @@ android {
         require(releaseKeystore.isFile) { "Codemagic Android keystore is missing." }
         signingConfigs.create("release") {
             storeFile = releaseKeystore
+            storeType = "PKCS12"
             storePassword = providers.environmentVariable("CM_KEYSTORE_PASSWORD").get()
             keyAlias = providers.environmentVariable("CM_KEY_ALIAS").get()
             keyPassword = providers.environmentVariable("CM_KEY_PASSWORD").get()

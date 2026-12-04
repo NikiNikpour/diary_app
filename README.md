@@ -79,21 +79,9 @@ Android requires matching signing certificates for in-place updates. If installa
 
 ### Production signing in Codemagic
 
-When an approved production keystore is available, upload it under **Team settings → Code signing identities → Android keystores** as `diary-android-production`. Enter the passwords and key alias in Codemagic and keep an offline copy of the keystore for future updates. [Codemagic Android signing](https://docs.codemagic.io/yaml-code-signing/signing-android/)
+Run **Android Production Build** (`android-production`) with the PKCS12 identity `diary-android-production-v2` registered under **Personal Account → Settings → Code signing identities → Android keystores**. Codemagic supplies the keystore path, alias, and both passwords to Gradle through `CM_*` variables. Keep an offline copy of the keystore and retain earlier signing identities for any installs that still depend on them. [Codemagic Android signing](https://docs.codemagic.io/yaml-code-signing/signing-android/)
 
-Create a separate `android-release-production` workflow based on `android-release`. Keep the build and verification steps, and configure its environment as follows.
-
-```yaml
-environment:
-  flutter: 3.32.8
-  java: 17
-  vars:
-    DIARY_PRODUCTION_SIGNING: "true"
-  android_signing:
-    - diary-android-production
-```
-
-In the production workflow, update both staging scripts and artifact paths to use a separate directory such as `build/production-apks/` and drop the `-debug-signed` filename suffix. With production signing enabled, Gradle requires all four `CM_*` signing variables and the keystore file. Before publishing, use `apksigner verify --print-certs` to match each APK's certificate fingerprint against the approved production certificate.
+The workflow checks private-key access and the approved certificate before bootstrapping Android, which pins NDK `27.0.12077973` through the Gradle overlay. Analysis and tests run before the release builds. The workflow verifies all four APKs with `apksigner` and checks every AAB payload entry's JAR signature. Every signer must match the pinned certificate fingerprint. Verified files are staged in `build/production-artifacts/`. The workflow does not publish to any store.
 
 ## Assets and verification
 
