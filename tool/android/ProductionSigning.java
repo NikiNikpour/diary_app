@@ -21,13 +21,13 @@ class ProductionSigning {
             if (!(store.getKey(alias, System.getenv("CM_KEY_PASSWORD").toCharArray()) instanceof PrivateKey)) {
                 throw new IllegalStateException("Production alias must contain an accessible private key");
             }
-            verifyCertificate(store.getCertificate(alias), expectedFingerprint);
+            verifyCertificate(store.getCertificate(alias), expectedFingerprint, "production keystore");
             System.out.println("PKCS12 private key is accessible and the production certificate matches.");
             return;
         }
 
         try (JarFile bundle = new JarFile(args[1], true)) {
-            boolean verified = false;
+            String actualFingerprint = null;
             var entries = bundle.entries();
             while (entries.hasMoreElements()) {
                 var entry = entries.nextElement();
@@ -43,20 +43,22 @@ class ProductionSigning {
                 if (signers == null || signers.length != 1) {
                     throw new SecurityException("Expected exactly one signer for " + entry.getName());
                 }
-                verifyCertificate(signers[0].getSignerCertPath().getCertificates().get(0), expectedFingerprint);
-                verified = true;
+                actualFingerprint = verifyCertificate(
+                    signers[0].getSignerCertPath().getCertificates().get(0), expectedFingerprint, entry.getName());
             }
-            if (!verified) {
+            if (actualFingerprint == null) {
                 throw new SecurityException("AAB contains no verified entries");
             }
-            System.out.println("AAB signature verified: " + args[1] + " (" + expectedFingerprint + ")");
+            System.out.println("Actual certificate SHA-256: " + actualFingerprint);
+            System.out.println("AAB signature verified: " + args[1]);
         }
     }
 
-    private static void verifyCertificate(Certificate certificate, String expected) throws Exception {
+    private static String verifyCertificate(Certificate certificate, String expected, String location) throws Exception {
         String actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded()));
         if (!expected.equals(actual)) {
-            throw new SecurityException("Signing certificate SHA-256 mismatch: " + actual);
+            throw new SecurityException("Signing certificate SHA-256 mismatch for " + location + ". Expected: " + expected + ". Actual: " + actual);
         }
+        return actual;
     }
 }
